@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Chat messages — both group ("group") and DM threads (threadId like "u-a--u-b").
+// Persisted so offline users receive missed messages on reconnect.
+model Message {
+  id          String   @id
+  thread      String   // "group" or DM thread id ("u-a--u-b")
+  authorId    String
+  authorName  String
+  authorRole  String   // "Admin" | "Member"
+  type        String   // "text" | "file" | "pdf" | "image" | "system"
+  content     String   @default("")
+  fileName    String?
+  fileDataUrl String?
+  fileSize    Int?
+  // serialised JSON: [{ emoji, userIds: string[] }]
+  reactions   String   @default("[]")
+  // serialised JSON: { id, authorName, content, type?, fileName? } | null
+  replyTo     String?
+  // serialised JSON: { fromName, fromThread } | null
+  forwarded   String?
+  status      String   @default("sent") // "sent" | "delivered" | "read"
+  // serialised JSON: string[] of user ids who read this message (group multi-reader)
+  readBy      String   @default("[]")
+  edited      Boolean  @default(false)
+  deleted     Boolean  @default(false)
+  pinned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([thread, createdAt])
+  @@index([pinned, thread])
+}
+
+// Group workspace metadata — single row (id = "default"). Persisted so admin
+// edits to the group name/description/avatar survive service restarts and are
+// visible to fresh clients on hydration.
+model GroupInfo {
+  id          String   @id @default("default")
+  name        String   @default("Study Group — Admins & Members")
+  description String   @default("")
+  avatarUrl   String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
