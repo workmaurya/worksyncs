@@ -1,0 +1,9 @@
+node_modules
+.next
+dist
+build
+*.log
+.env*
+!.env.example
+db/custom.db*
+tsconfig.tsbuildinfo
